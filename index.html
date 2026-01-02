@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Academic Comeback 2026</title>
+
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;height:100%;width:100%;}
+body{
+  font-family:Arial,sans-serif;
+  background:linear-gradient(135deg,#2c5364,#203a43,#0f2027);
+  color:#fff;
+}
+body.light{
+  background:linear-gradient(135deg,#f0f0f0,#d0d0d0,#b0b0b0);
+  color:#000;
+}
+.container{
+  max-width:720px;
+  margin:auto;
+  padding:12px;
+  padding-bottom:110px;
+  min-height:100vh;
+}
+h1,h2{text-align:center}
+
+.subject{
+  background:rgba(255,255,255,.12);
+  padding:14px;margin:12px 0;border-radius:12px
+}
+.subject-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px
+}
+.subject-input{width:60px;text-align:center}
+
+button{
+  padding:7px 12px;border:none;border-radius:6px;cursor:pointer
+}
+.done{background:#4cd137}
+.notdone{background:#e84118;color:#fff}
+.themeBtn{background:#ffb142;width:100%;margin:10px 0}
+
+.page{display:none}
+.progress-box{background:#333;border-radius:20px;overflow:hidden}
+.progress{height:18px;background:#00ff99;width:0%;transition:.3s}
+
+#navbar{
+  position:fixed;bottom:0;width:100%;
+  display:flex;justify-content:space-around;
+  background:#111
+}
+#navbar button{
+  flex:1;background:#333;color:#fff;padding:12px
+}
+#navbar button.active{background:#00ff99;color:#000}
+#navbar button.locked{
+  opacity:.4;pointer-events:none
+}
+
+.resetBtn{
+  width:100%;background:#e84118;color:#fff;
+  padding:10px;border-radius:8px;margin-top:10px
+}
+
+/* advanced table scroll */
+.table-wrap{overflow-x:auto;margin-top:12px;}
+table{
+  width:100%;
+  border-collapse:collapse;
+}
+th,td{
+  border:1px solid #fff;
+  padding:8px;
+  text-align:center;
+}
+th{background:rgba(255,255,255,0.2);}
+
+/* Popup Styles */
+#popup{
+  display:none;
+  position:fixed;
+  top:0; left:0; right:0; bottom:0;
+  background:rgba(0,0,0,0.7);
+  color:#fff;
+  z-index:1000;
+  justify-content:center;
+  align-items:center;
+}
+#popup .content{
+  background:#222;
+  padding:20px;
+  border-radius:12px;
+  text-align:center;
+}
+#popup button{
+  margin-top:12px;
+  padding:8px 16px;
+  border:none;
+  border-radius:6px;
+  background:#4cd137;
+  cursor:pointer;
+  font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+<h1> Academic Comeback 2026</h1>
+<button class="themeBtn" onclick="toggleTheme()"> Toggle Theme</button>
+
+<!-- DAILY -->
+<div id="page0" class="page">
+<h2>Daily Study</h2>
+
+<div class="progress-box">
+  <div id="progress" class="progress"></div>
+</div>
+<p align="center"><b>Total: <span id="total">0</span> min</b></p>
+
+<div id="subjects"></div>
+
+<button id="submitBtn" onclick="submitDay()" style="width:100%"> Submit Day</button>
+</div>
+
+<!-- SUMMARY -->
+<div id="page1" class="page">
+<h2>Weekly Summary</h2>
+<p>Total: <b><span id="weekTotal">0</span> min</b></p>
+<div id="weeklySubjects"></div>
+<div id="dailyBreakdown"></div>
+<button class="resetBtn" onclick="resetWeek()"> Reset Week</button>
+</div>
+
+<!-- ADVANCED -->
+<div id="page2" class="page">
+<h2>Advanced Chart</h2>
+<div class="table-wrap">
+  <table id="advChartTable">
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Bangali</th>
+        <th>English</th>
+        <th>History</th>
+        <th>Geography</th>
+        <th>Math</th>
+        <th>Life Science</th>
+        <th>Physical Science</th>
+        <th>Total</th>
+        <th>Avg</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
+</div>
+
+<!-- WARNINGS -->
+<div id="page3" class="page">
+<h2>Warnings</h2>
+<div id="warningBox"></div>
+</div>
+
+<!-- RESET -->
+<div id="page4" class="page">
+<h2>Reset All</h2>
+<button class="resetBtn" onclick="resetAll()"> Reset Everything</button>
+</div>
+</div>
+
+<!-- NAV -->
+<div id="navbar">
+<button onclick="showPage(0)">Daily</button>
+<button onclick="showPage(1)">Summary</button>
+<button onclick="showPage(2)">Advanced</button>
+<button onclick="showPage(3)">Warnings</button>
+<button onclick="showPage(4)">Reset</button>
+</div>
+
+<!-- Popup -->
+<div id="popup">
+  <div class="content">
+    <p> You need to submit today's study first!</p>
+    <button onclick="closePopup()">OK</button>
+  </div>
+</div>
+
+<script>
+// === Arpan logic untouched ===
+const subjects=["Bangali","English","History","Geography","Math","Life Science","Physical Science"];
+const goal=30;
+const startDate = new Date("2026-01-03"); // starting date 3rd Jan
+
+let submitted = localStorage.getItem("submitted")==="yes";
+
+/* theme */
+function toggleTheme(){
+  document.body.classList.toggle("light");
+  localStorage.setItem("theme",
+    document.body.classList.contains("light")?"light":"dark");
+}
+if(localStorage.getItem("theme")==="light")
+  document.body.classList.add("light");
+
+/* pages */
+const pages=document.querySelectorAll(".page");
+const navBtns=document.querySelectorAll("#navbar button");
+
+function lockNav(){
+  if(!submitted){
+    navBtns.forEach((b,i)=>{
+      if(i!==0) b.classList.add("locked");
+    });
+  }
+}
+function unlockNav(){
+  navBtns.forEach(b=>b.classList.remove("locked"));
+}
+
+function showPage(i){
+  if(!submitted && i !== 0){
+    showPopup();
+    return;
+  }
+  pages.forEach((p,x)=>p.style.display=x===i?"block":"none");
+  navBtns.forEach((b,x)=>b.classList.toggle("active",x===i));
+}
+showPage(0);
+
+/* daily reset */
+const today=new Date().toDateString();
+if(localStorage.getItem("lastDate")!==today){
+  localStorage.setItem("lastDate",today);
+  localStorage.setItem("submitted","no");
+  subjects.forEach(s=>localStorage.setItem("today-"+s,0));
+  submitted=false;
+}
+
+/* render subjects */
+const box=document.getElementById("subjects");
+box.innerHTML="";
+subjects.forEach(s=>{
+  const v=+localStorage.getItem("today-"+s)||0;
+  box.innerHTML+=`
+  <div class="subject subject-row">
+    <b>${s}</b>
+    <input class="subject-input" id="i-${s}" type="number"
+      value="${v}" ${submitted?"disabled":""}
+      onchange="changeVal('${s}',this.value)">
+    <button class="done" ${submitted?"disabled":""}
+      onclick="padhLi('${s}')">Padh liya</button>
+    <button class="notdone" ${submitted?"disabled":""}
+      onclick="nahiPadha('${s}')">Nahi padha</button>
+  </div>`;
+});
+
+/* input */
+function changeVal(s,v){
+  if(submitted)return;
+  localStorage.setItem("today-"+s,Math.max(0,+v));
+  updateTotal();
+}
+function padhLi(s){
+  if(submitted)return;
+  localStorage.setItem("today-"+s,goal);
+  document.getElementById("i-"+s).value=goal;
+  updateTotal();
+}
+function nahiPadha(s){
+  if(submitted)return;
+  localStorage.setItem("today-"+s,0);
+  document.getElementById("i-"+s).value=0;
+  updateTotal();
+}
+
+/* total */
+function updateTotal(){
+  let t=0;
+  subjects.forEach(s=>t+= +localStorage.getItem("today-"+s)||0);
+  document.getElementById("total").innerText=t;
+  document.getElementById("progress").style.width=
+    Math.min((t/(goal*subjects.length))*100,100)+"%";
+}
+
+/* submit */
+function submitDay(){
+  if(submitted)return;
+  submitted=true;
+  localStorage.setItem("submitted","yes");
+
+  // Save daily for adv chart
+  let dateKey = today;
+  let dayData = {};
+  let dayTotal = 0;
+  subjects.forEach(s=>{
+    const val = +localStorage.getItem("today-"+s)||0;
+    dayData[s] = val;
+    dayTotal += val;
+  });
+  dayData.total = dayTotal;
+  dayData.avg = +(dayTotal/subjects.length).toFixed(2);
+
+  let advHistory = JSON.parse(localStorage.getItem("advHistory")||"[]");
+
+  if(advHistory.length===0){
+    let initData = {date:startDate.toDateString(), total:0, avg:0};
+    subjects.forEach(s=> initData[s]=0);
+    advHistory.push(initData);
+  }
+
+  advHistory.push({date: dateKey, ...dayData});
+  localStorage.setItem("advHistory", JSON.stringify(advHistory));
+
+  subjects.forEach(s=>{
+    const day=+localStorage.getItem("today-"+s)||0;
+    const w=+localStorage.getItem("week-"+s)||0;
+    localStorage.setItem("week-"+s,w+day);
+    document.getElementById("i-"+s).disabled=true;
+  });
+
+  document.querySelectorAll(".done,.notdone")
+    .forEach(b=>b.disabled=true);
+
+  const btn=document.getElementById("submitBtn");
+  btn.disabled=true;
+  btn.innerText=" Submitted";
+
+  unlockNav();
+  renderWeekly();
+  renderAdvChart();
+}
+
+/* weekly + rest */
+function renderWeekly(){
+  let wt=0;
+  const c=document.getElementById("weeklySubjects");
+  c.innerHTML="";
+  subjects.forEach(s=>{
+    const v=+localStorage.getItem("week-"+s)||0;
+    wt+=v;
+    c.innerHTML+=`<p>${s}: ${v} min</p>`;
+  });
+  document.getElementById("weekTotal").innerText=wt;
+  renderWarnings();
+}
+
+function renderWarnings(){
+  let b="";
+  subjects.forEach(s=>{
+    if((+localStorage.getItem("week-"+s)||0)===0)
+      b+=` ${s} not studied<br>`;
+  });
+  document.getElementById("warningBox").innerHTML=b||" All good!";
+}
+
+/* Advanced Chart Table */
+function renderAdvChart(){
+  const tbody = document.querySelector("#advChartTable tbody");
+  tbody.innerHTML="";
+  const advHistory = JSON.parse(localStorage.getItem("advHistory")||"[]");
+  advHistory.forEach(row=>{
+    let tr = "<tr>";
+    tr += `<td>${row.date}</td>`;
+    subjects.forEach(s=>{
+      tr += `<td>${row[s]}</td>`;
+    });
+    tr += `<td>${row.total}</td><td>${row.avg}</td>`;
+    tr += "</tr>";
+    tbody.innerHTML += tr;
+  });
+}
+
+/* reset */
+function resetWeek(){
+  if(!submitted)return;
+  if(confirm("Reset week?")){
+    subjects.forEach(s=>localStorage.setItem("week-"+s,0));
+    renderWeekly();
+  }
+}
+function resetAll(){
+  if(confirm("Reset ALL data?")){
+    localStorage.clear();
+    location.reload();
+  }
+}
+
+/* Popup Functions */
+function showPopup(){
+  document.getElementById("popup").style.display="flex";
+}
+function closePopup(){
+  document.getElementById("popup").style.display="none";
+}
+
+/* init */
+updateTotal();
+renderWeekly();
+renderAdvChart();
+lockNav();
+</script>
+</body>
+</html>
